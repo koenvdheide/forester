@@ -4943,6 +4943,7 @@ public final class TreePanel extends JPanel implements ActionListener, MouseWhee
         for (final PhylogenyNodeIterator iter = _phylogeny.iteratorPostorder(); iter.hasNext(); ) {
             final PhylogenyNode node = iter.next();
             if ((_phylogeny.isRooted() || !node.isRoot() || (node.getNumberOfDescendants() > 2))
+                    && (node.isRoot() || !node.getParent().isCollapse())
                     && ((node.getXcoord() - half_box_size_plus_wiggle) <= x)
                     && ((node.getXcoord() + half_box_size_plus_wiggle) >= x)
                     && ((node.getYcoord() - half_box_size_plus_wiggle) <= y)
@@ -5821,6 +5822,14 @@ public final class TreePanel extends JPanel implements ActionListener, MouseWhee
                 && getControlPanel().isDrawPhylogram();
     }
 
+    /**
+     * The width from the root to the furthest leaf at the current scale, also
+     * when that leaf sits in a collapsed clade and so keeps an old x position.
+     */
+    public final float getPartitionSpan() {
+        return (float) (PhylogenyMethods.calculateMaxDistanceToRoot(_phylogeny) * getXcorrectionFactor());
+    }
+
     private void paintPartitionLine(final Graphics2D g,
                                     final boolean to_graphics_file,
                                     final int graphics_file_y,
@@ -5832,9 +5841,7 @@ public final class TreePanel extends JPanel implements ActionListener, MouseWhee
             return;
         }
         final float root_x = _phylogeny.getRoot().getXcoord();
-        final PhylogenyNode furthest_node = PhylogenyMethods.calculateNodeWithMaxDistanceToRoot(_phylogeny);
-        final float furthest_node_x = furthest_node.getXcoord();
-        final int partition_line_x = Math.round(root_x + ((furthest_node_x - root_x) * _partition_threshold));
+        final int partition_line_x = Math.round(root_x + (getPartitionSpan() * _partition_threshold));
         final Color color = g.getColor();
         g.setColor(Color.RED);
         if (to_graphics_file) {
